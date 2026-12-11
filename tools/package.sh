@@ -5,7 +5,7 @@
 #   tools/package.sh [URL]   (TG5040_ROOT: the TrimUI toolchain)
 cd "$(dirname "$0")/.." || exit 1
 cfg() { sed -n "s/^$1 = //p" module.cfg | head -1; }
-ID=$(cfg id); NAME=$(cfg name); TITLE=$(cfg title); VER=$(cfg version); EXEC=$(cfg exec); NEEDS=$(cfg needs); DISC=$(cfg disc)
+ID=$(cfg id); NAME=$(cfg name); TITLE=$(cfg title); VER=$(cfg version); EXEC=$(cfg exec); NEEDS=$(cfg needs); DISC=$(cfg disc); PLATFORM=$(cfg platform)
 [ -n "$ID" ] && [ -n "$EXEC" ] || { echo "package: module.cfg has no id or exec"; exit 2; }
 [ -f "build-brick/$EXEC" ] || { echo "package: build-brick/$EXEC is not built"; exit 2; }
 TC=${TG5040_ROOT:?set TG5040_ROOT to the TrimUI toolchain}
@@ -33,4 +33,5 @@ needs = $NEEDS
 info = $INFO
 disc = $DISC
 EOM
+[ -n "$PLATFORM" ] && echo "platform = $PLATFORM" >> "$OUT/catalog.cfg"
 echo "package: $OUT/$ARCHIVE ($SIZE bytes, sha256 $SHA)"
