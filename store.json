@@ -1,5 +1,5 @@
 {
-  "description": "Soulcalibur: Broken Destiny (Namco Bandai, 2009), recompiled for the TrimUI Brick.",
+  "description": "Soulcalibur: Broken Destiny (Namco Bandai, 2009), recompiled for the TrimUI Brick and Anbernic H700 handhelds.",
   "formats": [
     {
       "format": "CHD",
@@ -9,13 +9,15 @@
   ],
   "features": [
     "60 fps fights at the PSP's speed",
-    "1024x768 in 4:3: more of each stage, HUD and menus laid out for it",
+    "4:3 at the screen's own resolution (1024x768 on the Brick, 640x480 on H700 handhelds): more of each stage, HUD and menus laid out for it",
     "Fight GUI toggle",
     "Unlock Everything",
-    "Remappable controls"
+    "Remappable controls",
+    "The left stick is the analog nub on H700 handhelds that have one"
   ],
   "changelog": [
-    "Fixed graphical bugs with 4:3 aspect ratio"
+    "Added Anbernic H700 support",
+    "Needs Deadstation Portable 1.4.1 or newer"
   ],
   "repo": "https://github.com/tyrannotorus/emulator-deadstation-portable-recomp-soulcalibur-broken-destiny"
 }
