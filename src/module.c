@@ -92,6 +92,7 @@ static void dev_freeze(void)
 	const unsigned frame = s_frame;
 	if (n_left <= 0 || frame != next + (paired ? (unsigned)pair : 0u))
 		return;
+	fprintf(stderr, "soulcalibur: held frame %u\n", frame);
 	FILE *f = fopen("/tmp/sc-frozen", "w");
 	if (f) {
 		fprintf(f, "%u\n", frame);
@@ -148,12 +149,16 @@ int sdk_vplus_rows(void) { return vplus_rows(); }
  * Vert+ adds is dropped as off the screen; the projection the game draws with is unchanged. */
 uint32_t sc_cull_y(uint32_t bits)
 {
+	/* (dev) DSP_NOCULL=1: the top and bottom planes opened nearly flat, for comparing pictures against the planes' verdicts */
+	static int nocull = -1;
+	if (nocull < 0)
+		nocull = getenv("DSP_NOCULL") != NULL;
 	const int rows = vplus_rows();
-	if (!rows)
+	if (!rows && !nocull)
 		return bits;
 	float f;
 	memcpy(&f, &bits, 4);
-	f *= 272.0f / (float)(272 + 2 * rows);
+	f *= nocull ? 0.02f : 272.0f / (float)(272 + 2 * rows);
 	memcpy(&bits, &f, 4);
 	return bits;
 }
@@ -276,6 +281,22 @@ static void menu_draw(SdkSpriteDraw *d, int rows)
 		d->dy = up;
 }
 
+/* (dev) DSP_SPRITELOG=FIRST,LAST: every 2D draw outside fights in game frames FIRST to LAST (texture, box, size, the decision) */
+static void dev_sprite_log(const SdkSpriteDraw *d)
+{
+	static int on = -1;
+	static unsigned first, last;
+	if (on < 0) {
+		const char *e = getenv("DSP_SPRITELOG");
+		on = e && sscanf(e, "%u,%u", &first, &last) == 2;
+	}
+	if (!on || s_frame < first || s_frame > last)
+		return;
+	fprintf(stderr, "SPRITE f%u tex 0x%08x%s %.0f,%.0f-%.0f,%.0f uv %.0f,%.0f-%.0f,%.0f %dx%d -> dy %.0f skip %d extend %d zoom %.2f\n",
+			s_frame, d->tex_addr, d->tex_enable ? "" : " (off)", d->x0, d->y0, d->x1, d->y1, d->u0, d->v0, d->u1, d->v1, d->tex_w, d->tex_h,
+			d->dy, d->skip, d->extend, d->zoom);
+}
+
 void sdk_sprite_draw(SdkSpriteDraw *d)
 {
 	/* in a fight: the HUD's health bars or timer frame drawn in the last 100 ms */
@@ -303,6 +324,7 @@ void sdk_sprite_draw(SdkSpriteDraw *d)
 	if (!fight) {
 		if (rows)
 			menu_draw(d, rows);
+		dev_sprite_log(d);
 		return;
 	}
 	if (scene_effect(d)) {
