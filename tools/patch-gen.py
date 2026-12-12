@@ -74,6 +74,12 @@ import multiprocessing
 chunks = sorted(n for n in texts if n.startswith('game_') and n[5:-2].isdigit())
 if os.environ.get('DSP_NO_PROMOTE') == '1':   # the code as generated (a check)
     chunks = []
+# the leaves' registers (sdk/tools/native_calls.py): only those synced around a call to a leaf
+leaf_file = os.path.join(src, 'leaf_registers.txt')
+if os.path.exists(leaf_file):
+    print(f'patch-gen: {promote_registers.load_leaves(leaf_file)} leaves\' registers ({leaf_file})')
+else:
+    print(f'patch-gen: NO {leaf_file}: every call to a leaf syncs all registers (translate again: sdk/tools/translate-game.sh)')
 with multiprocessing.get_context('fork').Pool() as pool:   # fork: the workers don't run this script again
     results = pool.map(promote_registers.promote_job, [texts[n] for n in chunks])
 total, reasons = {}, {}
@@ -83,8 +89,8 @@ for n, (text, stats, why) in zip(chunks, results):
         total[k] = total.get(k, 0) + v
     for k, v in why.items():
         reasons[k] = reasons.get(k, 0) + v
-if chunks: print(f"promote: {total['promoted']} of {total['functions']} functions; {total['syncs']} calls, {total['yields']} yields, "
-      f"{total['returns']} returns; kept as they were: " + (", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])) or "none"))
+if chunks: print(f"promote: {total['promoted']} of {total['functions']} functions; {total['syncs']} calls ({total.get('leaf_calls', 0)} to leaves), "
+      f"{total['yields']} yields, {total['returns']} returns; kept as they were: " + (", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])) or "none"))
 for n, t in texts.items():
     out = os.path.join(dst, n)
     if not os.path.exists(out) or open(out).read() != t:
