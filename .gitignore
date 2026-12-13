@@ -6,8 +6,6 @@
 *.elf
 *.bin
 *.ppm
-# the renderer's recorded render states (blend, depth, vertex format keys: no game data), compiled before the game starts
-!/pipelines.bin
 
 # local tooling, notes and release archives (never in git)
 /local/
