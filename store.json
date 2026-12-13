@@ -17,6 +17,7 @@
   ],
   "changelog": [
     "Added Anbernic H700 support",
+    "Character select colours fixed",
     "Needs Deadstation Portable 1.4.1 or newer"
   ],
   "repo": "https://github.com/tyrannotorus/emulator-deadstation-portable-recomp-soulcalibur-broken-destiny"
