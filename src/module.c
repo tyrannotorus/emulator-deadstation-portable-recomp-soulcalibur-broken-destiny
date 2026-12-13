@@ -17,21 +17,15 @@ static uint64_t now_ms(void)
 /* ---- logic at 60 ---- */
 /* The game's frame pacer waits (interval + 1) vblanks a frame; the interval (a u16 at 0x08C66608) is set once at boot to 1, 30 steps
  * a second. Object updates step by dt x (interval + 1), so with the interval held at 0 the game steps 60 times a second at the PSP's
- * speed. DSP_LOGIC30=1 keeps the PSP's 30. */
+ * speed. */
 uint32_t sc_frame_interval(uint32_t wanted)
 {
-	static int psp = -1;
-	if (psp < 0) {
-		const char *e = getenv("DSP_LOGIC30");
-		psp = e && e[0] == '1';
-		fprintf(stderr, "soulcalibur: logic %s\n", psp ? "at 30 (DSP_LOGIC30)" : "at 60");
-	}
-	return psp || wanted != 1u ? wanted : 0u;
+	return wanted != 1u ? wanted : 0u;
 }
 
 /* ---- settings (from Deadstation Portable at the start and when one changes) ---- */
-static int s_gui_hidden = -1;	/* Fight GUI: show / hide */
-static int s_unlock = -1;	/* Unlock Everything: off / on */
+static int s_gui_hidden;	/* Fight GUI: show / hide */
+static int s_unlock;		/* Unlock Everything: off / on */
 
 void deadstation_module_setting(const char *key, const char *value)
 {
@@ -41,23 +35,8 @@ void deadstation_module_setting(const char *key, const char *value)
 		s_unlock = strcmp(value, "on") == 0;
 }
 
-static int gui_hidden(void)
-{
-	if (s_gui_hidden < 0) {
-		const char *e = getenv("DSP_GUI");
-		s_gui_hidden = e && strcmp(e, "hide") == 0;
-	}
-	return s_gui_hidden;
-}
-
-static int unlock_on(void)
-{
-	if (s_unlock < 0) {
-		const char *e = getenv("DSP_UNLOCK");
-		s_unlock = e && strcmp(e, "on") == 0;
-	}
-	return s_unlock;
-}
+static int gui_hidden(void) { return s_gui_hidden; }
+static int unlock_on(void) { return s_unlock; }
 
 /* ---- OPTIONS without INSTALL ---- */
 /* INSTALL copies the disc's data to the memory stick; a recomp has nothing to install. The list is built from a table of row actions
@@ -89,18 +68,9 @@ void sdk_module_frame(void)
 }
 
 /* ---- 4:3 ---- */
-/* Vert+: the PSP's horizontal view with 44 rows more above and below (480 x 360). DSP_VPLUS=0: the PSP's 16:9, letterboxed. */
+/* Vert+: the PSP's horizontal view with 44 rows more above and below (480 x 360) */
 #define VPLUS_ROWS 44
-static int vplus_rows(void)
-{
-	static int rows = -1;
-	if (rows < 0) {
-		const char *e = getenv("DSP_VPLUS");
-		rows = e && e[0] == '0' ? 0 : VPLUS_ROWS;
-	}
-	return rows;
-}
-int sdk_vplus_rows(void) { return vplus_rows(); }
+int sdk_vplus_rows(void) { return VPLUS_ROWS; }
 
 /* Each camera's culling planes (0x08A5F010, from its projection at camera+192 to planes at camera+800..876, read by the game's
  * visibility tests) are made for the PSP's 272 rows: a perspective camera's top and bottom planes from P11, an ortho camera's from
@@ -108,16 +78,9 @@ int sdk_vplus_rows(void) { return vplus_rows(); }
  * Vert+ adds is dropped as off the screen; the projection the game draws with is unchanged. */
 uint32_t sc_cull_y(uint32_t bits)
 {
-	/* (dev) DSP_NOCULL=1: the top and bottom planes opened nearly flat, for comparing pictures against the planes' verdicts */
-	static int nocull = -1;
-	if (nocull < 0)
-		nocull = getenv("DSP_NOCULL") != NULL;
-	const int rows = vplus_rows();
-	if (!rows && !nocull)
-		return bits;
 	float f;
 	memcpy(&f, &bits, 4);
-	f *= nocull ? 0.02f : 272.0f / (float)(272 + 2 * rows);
+	f *= 272.0f / (float)(272 + 2 * VPLUS_ROWS);
 	memcpy(&bits, &f, 4);
 	return bits;
 }
@@ -127,12 +90,9 @@ uint32_t sc_cull_y(uint32_t bits)
  * here onto 0 to 1, so a sun in the rows above or below has its flare as anywhere else. */
 uint32_t sc_screen_v(uint32_t bits)
 {
-	const int rows = vplus_rows();
-	if (!rows)
-		return bits;
 	float v;
 	memcpy(&v, &bits, 4);
-	const float k = (float)rows / 272.0f;
+	const float k = (float)VPLUS_ROWS / 272.0f;
 	v = (v + k) / (1.0f + 2.0f * k);
 	memcpy(&bits, &v, 4);
 	return bits;
@@ -263,7 +223,7 @@ void sdk_sprite_draw(SdkSpriteDraw *d)
 	if (d->through && d->tex_enable && (d->tex_addr == 0x0900cee0u || d->tex_addr == 0x09011330u))
 		hud_ms = now_ms();
 	const int fight = hud_ms && now_ms() - hud_ms <= 100u;
-	const int rows = vplus_rows();
+	const int rows = VPLUS_ROWS;
 	/* a 2D T&L draw: in a fight, a small one within the health bars' rows from the HUD's textures is a bar's flash when its fighter
 	 * is hit (0x092A6860) or the timer's (0x092530F0, 0x09257E60), HUD; any other is an effect placed in the scene (sparks, smoke)
 	 * and stays */
@@ -274,15 +234,14 @@ void sdk_sprite_draw(SdkSpriteDraw *d)
 			return;
 		if (gui_hidden())
 			d->skip = 1;
-		else if (rows)
+		else
 			d->dy = -(float)rows;
 		return;
 	}
 	if (!d->through)
 		return;
 	if (!fight) {
-		if (rows)
-			menu_draw(d, rows);
+		menu_draw(d, rows);
 		dev_sprite_log(d);
 		return;
 	}
@@ -302,7 +261,7 @@ void sdk_sprite_draw(SdkSpriteDraw *d)
 		return;
 	if (gui_hidden())
 		d->skip = 1;
-	else if (rows)
+	else
 		d->dy = top ? -(float)rows : (float)rows;
 }
 
