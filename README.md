@@ -20,12 +20,12 @@ Built with the Deadstation Portable recomp SDK (`sdk/`, a submodule).
 
     git submodule update --init --recursive
     sdk/tools/prepare-game.sh "Soulcalibur - Broken Destiny.chd" WORK   # the game's code to C (WORK outside the repository)
-    TG5040_ROOT=... tools/build.sh WORK                                 # the module (the Brick and the H700 handhelds)
-    TG5040_ROOT=... tools/package.sh                                    # the release archive and its store entry
+    TG5040_ROOT=... sdk/tools/build-module.sh WORK                      # the module (the Brick and the H700 handhelds)
+    TG5040_ROOT=... sdk/tools/pack-module.sh                            # the release archive and its store entry
 
 - `module.cfg`: the manifest (disc, game image hash, settings, controls). `store.json`: the Recomp Store's page.
 - `src/module.c`: what the module changes in the game (logic at 60, the 4:3 layout of HUD and menus, OPTIONS without INSTALL,
   Unlock Everything) and its settings.
-- `tools/patch-gen.py`: puts the module's calls into the translated C, each at an instruction named by its exact text.
+- `patches.toml`: the module's calls in the translated C, each at an instruction named by its exact text.
 
 GPL-3.0-or-later.

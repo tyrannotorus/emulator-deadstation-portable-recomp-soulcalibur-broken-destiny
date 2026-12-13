@@ -1,5 +1,5 @@
-# Soulcalibur: Broken Destiny recomp module: the translated game (GEN: tools/patch-gen.py's copy of prepare-game.sh's C, with the
-# module's changes) and the module's own code, on the SDK's runtime for the Brick.
+# Soulcalibur: Broken Destiny recomp module: the translated game (GEN: prepare-game.sh's C with patches.toml's changes, from
+# sdk/tools/build-module.sh) and the module's own code, on the SDK's runtime.
 cmake_minimum_required(VERSION 3.20)
 project(soulcalibur_broken_destiny C CXX)
 include(sdk/cmake/nakagawa.cmake)

@@ -1,4 +1,4 @@
-/* Soulcalibur: Broken Destiny's own code beside the translation: what the module changes in the game (tools/patch-gen.py puts the
+/* Soulcalibur: Broken Destiny's own code beside the translation: what the module changes in the game (patches.toml puts the
  * calls into the translated C) and its settings. */
 #include "recomp.h"
 
@@ -72,53 +72,12 @@ uint32_t sc_options_rows(uint32_t rows)
 /* ---- once a frame, on the game's thread ---- */
 static unsigned s_frame;	/* game frames so far */
 
-/* (dev) DSP_FREEZE=FIRST,STEP,COUNT[,SECONDS[,PAIR]]: the game held for SECONDS (2) at game frames FIRST, FIRST + STEP, ... (and
- * PAIR frames after each), the picture on the screen meanwhile, /tmp/sc-frozen naming the frame while it is held (a run's script
- * takes its picture then). DSP_FRAMELOG=1: the frame count in the log each second. */
-static void dev_freeze(void)
-{
-	static int init, n_left, secs = 2, pair, paired;
-	static unsigned next, step, log_on;
-	s_frame++;
-	if (!init) {
-		init = 1;
-		const char *e = getenv("DSP_FREEZE");
-		if (e && sscanf(e, "%u,%u,%d,%d,%d", &next, &step, &n_left, &secs, &pair) < 3)
-			n_left = 0;
-		log_on = getenv("DSP_FRAMELOG") != NULL;
-	}
-	if (log_on && s_frame % 60u == 0u)
-		fprintf(stderr, "soulcalibur: frame %u at %llu ms\n", s_frame, (unsigned long long)now_ms());
-	const unsigned frame = s_frame;
-	if (n_left <= 0 || frame != next + (paired ? (unsigned)pair : 0u))
-		return;
-	fprintf(stderr, "soulcalibur: held frame %u\n", frame);
-	FILE *f = fopen("/tmp/sc-frozen", "w");
-	if (f) {
-		fprintf(f, "%u\n", frame);
-		fclose(f);
-	}
-	const uint64_t until = now_ms() + (uint64_t)secs * 1000u;
-	while (now_ms() < until) {
-		struct timespec t = { 0, 20000000 };
-		nanosleep(&t, NULL);
-	}
-	remove("/tmp/sc-frozen");
-	if (pair > 0 && !paired) {
-		paired = 1;
-		return;
-	}
-	paired = 0;
-	n_left--;
-	next += step;
-}
-
 /* Unlock Everything holds the game's unlock records open: the Gauntlet's chapters (a byte at 0x08C5F120, 0x22 all) and the equipment
  * (six words and a halfword from 0x08C5F130). Every fighter and stage is open from the start anyway. */
 void sdk_module_frame(void)
 {
 	static int options_done;
-	dev_freeze();
+	s_frame++;
 	if (!options_done++)
 		sr_w32(OPTIONS_ROW5, 6u);
 	if (!unlock_on())
