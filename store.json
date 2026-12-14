@@ -8,17 +8,18 @@
     }
   ],
   "features": [
-    "60 fps fights at the PSP's speed",
-    "4:3 at the screen's own resolution (1024x768 on the Brick, 640x480 on H700 handhelds): more of each stage, HUD and menus laid out for it",
+    "60 fps fights",
+    "4:3 at the screen's resolution, more of each stage",
     "Fight GUI toggle",
     "Unlock Everything",
     "Remappable controls",
-    "The left stick is the analog nub on H700 handhelds that have one"
+    "Left stick as the nub on H700"
   ],
   "changelog": [
-    "Added Anbernic H700 support",
+    "Anbernic H700 support",
+    "Smoother menus and movies",
     "Character select colours fixed",
-    "Needs Deadstation Portable 1.4.1 or newer"
+    "Needs Deadstation Portable 1.4.1"
   ],
   "repo": "https://github.com/tyrannotorus/emulator-deadstation-portable-recomp-soulcalibur-broken-destiny"
 }
