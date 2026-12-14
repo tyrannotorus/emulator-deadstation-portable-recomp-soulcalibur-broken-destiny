@@ -9,6 +9,8 @@ uint32_t sc_random_seed(uint32_t seed);
 uint32_t sc_options_rows(uint32_t rows);
 uint32_t sc_cull_y(uint32_t bits);
 uint32_t sc_screen_v(uint32_t bits);
+uint32_t sr_deflate_decompress(uint32_t dst, uint32_t size, uint32_t src, uint32_t next);   /* sdk/runtime/deflate.c */
+uint32_t sr_adler32(uint32_t adler, uint32_t buf, uint32_t len);   /* sdk/runtime/deflate.c */
 '''
 
 # logic at 60: the frame interval the game sets at boot (src/module.c sc_frame_interval)
@@ -68,3 +70,16 @@ new = 'sr_begin(s, 0x0885ea54u, 0x4606103eu); { int _p=(int)sr_fpu_condition_s(0
 name = 'random seed'
 old = 'MEM_W32_PC(s->r[4] + 0x00000004u, s->r[5], 0x08b11210u)'
 new = 'MEM_W32_PC(s->r[4] + 0x00000004u, sc_random_seed(s->r[5]), 0x08b11210u)'
+
+# the game's own copies of the PSP's sceDeflateDecompress (0x08ACC140: a0 out, a1 its size, a2 the stream, a3 where its end
+# goes) and zlib's adler32 (0x08ACC700: a0 adler, a1 buf, a2 len) run natively in their place: translated, they took up to 150
+# ms of the main thread per load
+[[patch]]
+name = 'deflate natively'
+old = 'sr_begin(s, 0x08acc140u, 0x27bdfc80u); s->r[29] = (s->r[29] + 0xfffffc80u); sr_end(s, 0u, 0);'
+new = '{ s->r[2] = sr_deflate_decompress(s->r[4], s->r[5], s->r[6], s->r[7]); SR_AOT_RETURN_CAPTURE(s, s->r[31]); s->r[29] = _sp_entry; return; }'
+
+[[patch]]
+name = 'adler32 natively'
+old = 'sr_begin(s, 0x08acc700u, 0x3082ffffu); s->r[2] = (s->r[4] & 0xffffu); sr_end(s, 0u, 0);'
+new = '{ s->r[2] = sr_adler32(s->r[4], s->r[5], s->r[6]); s->r[29] = _sp_entry; return; }'
