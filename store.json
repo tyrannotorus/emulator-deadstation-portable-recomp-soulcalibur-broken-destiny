@@ -9,17 +9,15 @@
   ],
   "features": [
     "60 fps fights",
-    "4:3 at the screen's resolution, more of each stage",
+    "Fills the screen at its resolution, more of each stage",
     "Fight GUI toggle",
     "Unlock Everything",
     "Remappable controls",
     "Left stick as the nub on H700"
   ],
   "changelog": [
-    "Anbernic H700 support",
-    "Smoother menus and movies",
-    "Character select colours fixed",
-    "Needs Deadstation Portable 1.4.1"
+    "Fixed the RG SP going back to the emulator",
+    "Fills the RG SP's 720x480 screen"
   ],
   "repo": "https://github.com/tyrannotorus/emulator-deadstation-portable-recomp-soulcalibur-broken-destiny"
 }
