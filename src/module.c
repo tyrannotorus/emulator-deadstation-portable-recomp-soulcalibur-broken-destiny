@@ -67,10 +67,12 @@ void sdk_module_frame(void)
 	sr_w16(0x08C5F148u, 0xFFFFu);
 }
 
-/* ---- 4:3 ---- */
-/* Vert+: the PSP's horizontal view with 44 rows more above and below (480 x 360) */
-#define VPLUS_ROWS 44
-int sdk_vplus_rows(void) { return VPLUS_ROWS; }
+/* ---- the screen's shape ---- */
+/* Vert+: the PSP's horizontal view with 44 rows more above and below on a 4:3 screen (480 x 360). The SDK shows as many of them as
+ * fill the screen (sr_vplus_rows: all 44 on the Brick and an RG40XXH, 24 on an RG SP's 720 x 480, 480 x 320); the layout below
+ * follows the rows shown. */
+int sdk_vplus_rows(void) { return 44; }
+int sr_vplus_rows(void);
 
 /* Each camera's culling planes (0x08A5F010, from its projection at camera+192 to planes at camera+800..876, read by the game's
  * visibility tests) are made for the PSP's 272 rows: a perspective camera's top and bottom planes from P11, an ortho camera's from
@@ -80,7 +82,7 @@ uint32_t sc_cull_y(uint32_t bits)
 {
 	float f;
 	memcpy(&f, &bits, 4);
-	f *= 272.0f / (float)(272 + 2 * VPLUS_ROWS);
+	f *= 272.0f / (float)(272 + 2 * sr_vplus_rows());
 	memcpy(&bits, &f, 4);
 	return bits;
 }
@@ -92,14 +94,16 @@ uint32_t sc_screen_v(uint32_t bits)
 {
 	float v;
 	memcpy(&v, &bits, 4);
-	const float k = (float)VPLUS_ROWS / 272.0f;
+	const float k = (float)sr_vplus_rows() / 272.0f;
 	v = (v + k) / (1.0f + 2.0f * k);
 	memcpy(&bits, &v, 4);
 	return bits;
 }
 
-#define MESSAGE_DY 34.0f	/* a menu's message box: below the picture, above the button hints */
-#define MENU_UP 22.0f		/* a menu with a title bar: its contents raised, the bar over the picture's top as on the PSP */
+/* a menu's message box: below the picture, above the button hints (which go down by the rows); 34 at 44 rows */
+#define MESSAGE_DY ((float)(sr_vplus_rows() - 10))
+/* a menu with a title bar: its contents raised, the bar over the picture's top as on the PSP; 22 at 44 rows */
+#define MENU_UP ((float)sr_vplus_rows() / 2.0f)
 
 /* the SDK's description of a 2D draw (ge_gpu.c, ge.c): what the module may change in it is dy, skip, extend and zoom */
 typedef struct { uint32_t tex_addr; int tex_enable; int through; float x0, y0, x1, y1; float dy; int skip;
@@ -223,7 +227,7 @@ void sdk_sprite_draw(SdkSpriteDraw *d)
 	if (d->through && d->tex_enable && (d->tex_addr == 0x0900cee0u || d->tex_addr == 0x09011330u))
 		hud_ms = now_ms();
 	const int fight = hud_ms && now_ms() - hud_ms <= 100u;
-	const int rows = VPLUS_ROWS;
+	const int rows = sr_vplus_rows();
 	/* a 2D T&L draw: in a fight, a small one within the health bars' rows from the HUD's textures is a bar's flash when its fighter
 	 * is hit (0x092A6860) or the timer's (0x092530F0, 0x09257E60), HUD; any other is an effect placed in the scene (sparks, smoke)
 	 * and stays */
